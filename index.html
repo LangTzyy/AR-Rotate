@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+    <title>WebAR Pyramid 7 Level Interaktif</title>
+
+    <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+    <script src="https://raw.githack.com/AR-js-org/AR.js/master/aframe/build/aframe-ar.js"></script> 
+
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body { 
+            margin: 0; 
+            overflow: hidden; 
+            font-family: 'Poppins', sans-serif; 
+            touch-action: none; /* Penting untuk gesture control */
+        }
+
+        #penjelasan-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.85);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        #infoBox {
+            width: 90%;
+            max-width: 400px;
+            padding: 25px;
+            background: rgba(255, 255, 255, 0.95);
+            color: #1a1a1a;
+            font-size: 14px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            text-align: left;
+            position: relative;
+            animation: fadeIn 0.3s ease-out;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        #infoBox h3 {
+            margin-top: 0;
+            color: #007bff;
+            font-weight: 700;
+            font-size: 1.4em;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+        }
+
+        #infoBox ul {
+            padding-left: 20px;
+        }
+        #infoBox p {
+            margin-bottom: 5px;
+        }
+
+
+        #closeButton {
+            margin-top: 20px;
+            padding: 10px 20px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+            transition: background-color 0.2s;
+        }
+
+        #closeButton:hover {
+            background-color: #0056b3;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        #controls, #levels {
+            position: fixed;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 999;
+        }
+
+        #controls { left: 12px; }
+        #levels { right: 12px; }
+
+        .btn {
+            padding: 10px 14px;
+            background: rgba(255, 255, 255, 0.15);
+            border: solid 1px rgba(255, 255, 255, 0.4); 
+            backdrop-filter: blur(10px);
+            color: rgb(0, 0, 0);
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: .25s;
+            width: 70px;
+            text-align: center;
+            user-select: none;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn:active {
+            background: rgba(255, 255, 255, 0.5);
+            transform: scale(0.95);
+        }
+
+        @media(max-width: 600px){
+            #levels .btn, #controls .btn {
+                width: 55px;
+                padding: 8px;
+                font-size: 12px;
+            }
+        }
+        
+        /* Gesture indicator */
+        #gesture-hint {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            z-index: 998;
+            display: none;
+            backdrop-filter: blur(5px);
+        }
+    </style>
+</head>
+<body>
+
+<div id="penjelasan-overlay" onclick="hideInfo()">
+    <div id="infoBox" onclick="event.stopPropagation()">
+        <div id="infoContent"></div> 
+        <button id="closeButton" onclick="hideInfo()">Tutup Penjelasan</button>
+    </div>
+</div>
+
+<div id="gesture-hint">Geser untuk memutar, Cubit untuk zoom</div>
+
+<div id="controls">
+    <div class="btn" onclick="zoomIn()">Zoom +</div>
+    <div class="btn" onclick="zoomOut()">Zoom -</div>
+    <div class="btn" onclick="resetView()">Reset</div>
+</div>
+
+<div id="levels">
+    <div class="btn" onclick="showLevel(1)">Level 1</div>
+    <div class="btn" onclick="showLevel(2)">Level 2</div>
+    <div class="btn" onclick="showLevel(3)">Level 3</div>
+    <div class="btn" onclick="showLevel(4)">Level 4</div>
+    <div class="btn" onclick="showLevel(5)">Level 5</div>
+    <div class="btn" onclick="showLevel(6)">Level 6</div>
+    <div class="btn" onclick="showLevel(7)">Level 7</div>
+</div>
+
+
+<a-scene
+    vr-mode-ui="enabled: false"
+    embedded
+    arjs="sourceType: webcam; debugUIEnabled: false;">
+    
+    <a-marker type="pattern" url="assets/p7.patt">
+
+        <a-entity 
+            id="pyramid"
+            gltf-model="assets/p7.glb"
+            scale="1 1 1"
+            position="0 0 0"
+            rotation="-90 0 0"
+            mesh-level-click
+            gesture-controls> <!-- Komponen gesture control ditambahkan di sini -->
+        </a-entity>
+
+    </a-marker>
+    
+    <a-entity camera>
+        <a-cursor 
+            raycaster="objects: .clickableMesh"
+            cursor="rayOrigin: mouse; fuse: false"
+        ></a-cursor>
+    </a-entity>
+
+</a-scene>
+
+
+<script>
+/* ================================
+    PENJELASAN LEVEL
+================================ */
+const levelText = {
+    1: `<h3>1. UUD NRI 1945</h3>
+        <p><b>Pengertian:</b></p>
+        <ul>
+            <li>Hukum dasar tertinggi di Indonesia.</li>
+            <li>Menjadi sumber dari semua peraturan lain. Semua aturan di bawahnya wajib sesuai UUD.</li>
+            <li>Mengatur hal paling penting seperti bentuk negara, pembagian kekuasaan, hak dan kewajiban warga negara.</li>
+        </ul>
+        <p><b>Fungsi:</b></p>
+        <ul>
+            <li>Dasar negara dalam membuat hukum.</li>
+            <li>Menjadi pedoman penyelenggaraan pemerintahan.</li>
+            <li>Melindungi hak-hak warga negara.</li>
+        </ul>`,
+
+    2: `<h3>2. Ketetapan MPR (TAP MPR)</h3>
+        <p><b>Pengertian:</b></p>
+        <ul>
+            <li>Keputusan resmi dari MPR yang mengatur hal-hal penting dalam ketatanegaraan.</li>
+            <li>Kedudukannya berada satu tingkat di bawah UUD.</li>
+        </ul>
+        <p><b>Fungsi:</b></p>
+        <ul>
+            <li>Memberikan arahan untuk menjalankan UUD.</li>
+            <li>Menetapkan kebijakan besar negara (misalnya pengangkatan presiden/wakil presiden dalam keadaan tertentu—di masa lalu).</li>
+        </ul>`,
+
+    3: `<h3>3. Undang-Undang (UU) / Peraturan Pemerintah Pengganti Undang-Undang (Perppu)</h3>
+        <p><b>Undang-Undang (UU):</b></p>
+        <ul>
+            <li>Dibentuk bersama oleh DPR dan Presiden.</li>
+            <li>Mengatur berbagai aspek kehidupan nasional: pendidikan, hukum pidana, ekonomi, kesehatan, dan lain-lain.</li>
+        </ul>
+        <p><b>Perppu:</b></p>
+        <ul>
+            <li>Peraturan yang dibuat Presiden saat keadaan mendesak ketika UU belum bisa dibuat cepat.</li>
+            <li>Setelah diterbitkan, DPR harus menyetujui agar Perppu menjadi UU.</li>
+        </ul>
+        <p><b>Fungsi:</b></p>
+        <ul>
+            <li>Mengatur hal besar secara detail dalam berbagai bidang kehidupan.</li>
+            <li>Menjadi dasar hukum bagi peraturan yang lebih rendah (seperti PP atau Perpres).</li>
+        </ul>`,
+
+    4: `<h3>4. Peraturan Pemerintah (PP)</h3>
+        <p><b>Pengertian:</b></p>
+        <ul>
+            <li>Peraturan yang dibuat Presiden sebagai penjelas atau pelaksana Undang-Undang.</li>
+            <li>Sifatnya lebih teknis daripada UU.</li>
+        </ul>
+        <p><b>Fungsi:</b></p>
+        <ul>
+            <li>Menjelaskan cara menjalankan UU di lapangan.</li>
+            <li>Mengatur prosedur, mekanisme, dan ketentuan teknis yang diperlukan agar UU dapat diterapkan.</li>
+        </ul>`,
+
+    5: `<h3>5. Peraturan Presiden (Perpres)</h3>
+        <p><b>Pengertian:</b></p>
+        <ul>
+            <li>Peraturan yang ditetapkan oleh Presiden untuk menjalankan kebijakan pemerintah.</li>
+            <li>Biasanya digunakan untuk mengatur hal yang belum diatur atau perlu dijabarkan lebih lanjut dari PP.</li>
+        </ul>
+        <p><b>Fungsi:</b></p>
+        <ul>
+            <li>Mengatur pelaksanaan kebijakan nasional.</li>
+            <li>Memberi petunjuk operasional kepada lembaga pemerintah.</li>
+        </ul>`,
+
+    6: `<h3>6. Peraturan Daerah Provinsi (Perda Provinsi)</h3>
+        <p><b>Pengertian:</b></p>
+        <ul>
+            <li>Peraturan yang berlaku di wilayah provinsi.</li>
+            <li>Dibuat oleh DPRD Provinsi bersama Gubernur.</li>
+        </ul>
+        <p><b>Fungsi:</b></p>
+        <ul>
+            <li>Mengatur urusan pemerintahan yang menjadi kewenangan provinsi.</li>
+            <li>Menyelesaikan masalah daerah yang sifatnya lebih luas (lintas kabupaten/kota), seperti transportasi provinsi, lingkungan, dan perencanaan pembangunan.</li>
+        </ul>`,
+
+    7: `<h3>7. Peraturan Daerah Kabupaten/Kota (Perda Kabupaten/Kota)</h3>
+        <p><b>Pengertian:</b></p>
+        <ul>
+            <li>Peraturan yang berlaku di tingkat kabupaten atau kota.</li>
+            <li>Dibuat bersama oleh DPRD Kabupaten/Kota dan Bupati/Walikota.</li>
+        </ul>
+        <p><b>Fungsi:</b></p>
+        <ul>
+            <li>Mengatur kebutuhan dan masalah lokal seperti pasar, kebersihan kota, tata ruang, fasilitas daerah, dan pelayanan publik.</li>
+            <li>Menyesuaikan kebijakan provinsi dan nasional dengan kondisi wilayah yang lebih kecil.</li>
+        </ul>`
+};
+
+/* ===========================
+    FUNGSI UTILITY
+=========================== */
+const infoOverlay = document.getElementById("penjelasan-overlay");
+const infoContent = document.getElementById("infoContent");
+const gestureHint = document.getElementById("gesture-hint");
+
+function showInfo(text) {
+    infoContent.innerHTML = text;
+    infoOverlay.style.display = "flex";
+}
+
+function hideInfo() {
+    infoOverlay.style.display = "none";
+}
+
+function showLevel(lv){
+    if (levelText[lv]) {
+        showInfo(levelText[lv]);
+    } else {
+        showInfo("<h3>Informasi Tidak Ditemukan</h3><p>Detail untuk Level " + lv + " belum tersedia.</p>");
+    }
+}
+
+/* ===========================
+    ZOOM & RESET CAMERA
+=========================== */
+let zoomValue = 1;
+
+function zoomIn(){
+    zoomValue += 0.2;
+    document.getElementById("pyramid").setAttribute("scale", `${zoomValue} ${zoomValue} ${zoomValue}`);
+}
+
+function zoomOut(){
+    zoomValue -= 0.2;
+    if(zoomValue < 0.3) zoomValue = 0.3;
+    document.getElementById("pyramid").setAttribute("scale", `${zoomValue} ${zoomValue} ${zoomValue}`);
+}
+
+function resetView(){
+    zoomValue = 1;
+    const pyramid = document.getElementById("pyramid");
+    pyramid.setAttribute("scale", "1 1 1");
+    pyramid.setAttribute("position", "0 0 0");
+    pyramid.setAttribute("rotation", "-90 0 0");
+}
+
+/* ===========================
+    GESTURE CONTROL COMPONENT
+=========================== */
+AFRAME.registerComponent('gesture-controls', {
+    init: function() {
+        this.isDragging = false;
+        this.startX = 0;
+        this.startY = 0;
+        this.startRotation = { x: 0, y: 0, z: 0 };
+        this.startPosition = { x: 0, y: 0, z: 0 };
+        this.scaleSpeed = 0.01;
+        this.rotationSpeed = 0.5;
+        this.moveSpeed = 0.01;
+        
+        // Untuk pinch gesture
+        this.touchStartDistance = 0;
+        this.touchStartScale = 1;
+        
+        this.el.sceneEl.canvas.addEventListener('mousedown', this.onMouseDown.bind(this));
+        this.el.sceneEl.canvas.addEventListener('mousemove', this.onMouseMove.bind(this));
+        this.el.sceneEl.canvas.addEventListener('mouseup', this.onMouseUp.bind(this));
+        this.el.sceneEl.canvas.addEventListener('wheel', this.onWheel.bind(this));
+        
+        // Touch events untuk mobile
+        this.el.sceneEl.canvas.addEventListener('touchstart', this.onTouchStart.bind(this), { passive: false });
+        this.el.sceneEl.canvas.addEventListener('touchmove', this.onTouchMove.bind(this), { passive: false });
+        this.el.sceneEl.canvas.addEventListener('touchend', this.onTouchEnd.bind(this));
+        
+        // Show gesture hint briefly
+        setTimeout(() => {
+            gestureHint.style.display = 'block';
+            setTimeout(() => {
+                gestureHint.style.display = 'none';
+            }, 3000);
+        }, 1000);
+    },
+    
+    onMouseDown: function(e) {
+        this.isDragging = true;
+        this.startX = e.clientX;
+        this.startY = e.clientY;
+        const rotation = this.el.getAttribute('rotation');
+        const position = this.el.getAttribute('position');
+        this.startRotation = { x: rotation.x, y: rotation.y, z: rotation.z };
+        this.startPosition = { x: position.x, y: position.y, z: position.z };
+        e.preventDefault();
+    },
+    
+    onMouseMove: function(e) {
+        if (!this.isDragging) return;
+        
+        const deltaX = e.clientX - this.startX;
+        const deltaY = e.clientY - this.startY;
+        
+        // Rotasi dengan shift key, translasi tanpa shift
+        if (e.shiftKey) {
+            // Move object
+            const newX = this.startPosition.x + deltaX * this.moveSpeed;
+            const newY = this.startPosition.y - deltaY * this.moveSpeed;
+            this.el.setAttribute('position', { 
+                x: newX, 
+                y: newY, 
+                z: this.startPosition.z 
+            });
+        } else {
+            // Rotate object
+            const newY = this.startRotation.y + deltaX * this.rotationSpeed;
+            const newX = this.startRotation.x + deltaY * this.rotationSpeed;
+            this.el.setAttribute('rotation', { 
+                x: newX, 
+                y: newY, 
+                z: this.startRotation.z 
+            });
+        }
+        
+        e.preventDefault();
+    },
+    
+    onMouseUp: function() {
+        this.isDragging = false;
+    },
+    
+    onWheel: function(e) {
+        // Zoom dengan scroll wheel
+        const delta = e.deltaY > 0 ? -0.2 : 0.2;
+        zoomValue += delta;
+        if (zoomValue < 0.3) zoomValue = 0.3;
+        if (zoomValue > 3) zoomValue = 3;
+        this.el.setAttribute('scale', `${zoomValue} ${zoomValue} ${zoomValue}`);
+        e.preventDefault();
+    },
+    
+    onTouchStart: function(e) {
+        if (e.touches.length === 1) {
+            // Single touch untuk rotasi
+            this.isDragging = true;
+            this.startX = e.touches[0].clientX;
+            this.startY = e.touches[0].clientY;
+            const rotation = this.el.getAttribute('rotation');
+            const position = this.el.getAttribute('position');
+            this.startRotation = { x: rotation.x, y: rotation.y, z: rotation.z };
+            this.startPosition = { x: position.x, y: position.y, z: position.z };
+        } else if (e.touches.length === 2) {
+            // Two-finger touch untuk zoom (pinch)
+            const touch1 = e.touches[0];
+            const touch2 = e.touches[1];
+            this.touchStartDistance = Math.hypot(
+                touch2.clientX - touch1.clientX,
+                touch2.clientY - touch1.clientY
+            );
+            this.touchStartScale = zoomValue;
+        }
+        e.preventDefault();
+    },
+    
+    onTouchMove: function(e) {
+        if (e.touches.length === 1 && this.isDragging) {
+            // Single touch move untuk rotasi
+            const deltaX = e.touches[0].clientX - this.startX;
+            const deltaY = e.touches[0].clientY - this.startY;
+            
+            const newY = this.startRotation.y + deltaX * this.rotationSpeed;
+            const newX = this.startRotation.x + deltaY * this.rotationSpeed;
+            this.el.setAttribute('rotation', { 
+                x: newX, 
+                y: newY, 
+                z: this.startRotation.z 
+            });
+        } else if (e.touches.length === 2) {
+            // Two-finger move untuk zoom (pinch)
+            const touch1 = e.touches[0];
+            const touch2 = e.touches[1];
+            const currentDistance = Math.hypot(
+                touch2.clientX - touch1.clientX,
+                touch2.clientY - touch1.clientY
+            );
+            
+            if (this.touchStartDistance > 0) {
+                const scaleFactor = currentDistance / this.touchStartDistance;
+                zoomValue = this.touchStartScale * scaleFactor;
+                if (zoomValue < 0.3) zoomValue = 0.3;
+                if (zoomValue > 3) zoomValue = 3;
+                this.el.setAttribute('scale', `${zoomValue} ${zoomValue} ${zoomValue}`);
+            }
+        }
+        e.preventDefault();
+    },
+    
+    onTouchEnd: function() {
+        this.isDragging = false;
+        this.touchStartDistance = 0;
+    },
+    
+    remove: function() {
+        // Clean up event listeners
+        const canvas = this.el.sceneEl.canvas;
+        canvas.removeEventListener('mousedown', this.onMouseDown);
+        canvas.removeEventListener('mousemove', this.onMouseMove);
+        canvas.removeEventListener('mouseup', this.onMouseUp);
+        canvas.removeEventListener('wheel', this.onWheel);
+        canvas.removeEventListener('touchstart', this.onTouchStart);
+        canvas.removeEventListener('touchmove', this.onTouchMove);
+        canvas.removeEventListener('touchend', this.onTouchEnd);
+    }
+});
+
+/* ===========================
+    MESH CLICK DETECTION
+=========================== */
+AFRAME.registerComponent("mesh-level-click", {
+    init: function(){
+        let clickHandlerAdded = false;
+        
+        this.el.addEventListener("model-loaded", e => {
+            if (clickHandlerAdded) return;
+            clickHandlerAdded = true;
+            
+            const model = this.el.getObject3D('mesh');
+            if (!model) return;
+
+            model.traverse(node => {
+                if (node.isMesh) {
+                    node.className = "clickableMesh"; 
+                    node.userData.clickable = true;
+                }
+            });
+
+            this.el.addEventListener('click', (evt) => {
+                if (evt.detail.intersection && evt.detail.intersection.object.name) {
+                    detectLevel(evt.detail.intersection.object.name);
+                }
+            });
+        });
+    }
+});
+
+function detectLevel(meshName){
+    const match = meshName.match(/Level(\d+)/i);
+    if (match && match[1]) {
+        const lv = parseInt(match[1]);
+        showLevel(lv);
+    } else {
+        showInfo(`<h3>Peringatan Klik</h3><p>Anda mengklik bagian <b>${meshName}</b>. Pastikan penamaan mesh di model 3D mengandung pola 'LevelN' (misal: Level1, Level7) agar penjelasan yang benar muncul.</p>`);
+    }
+}
+
+</script>
+
+</body>
+</html>
